@@ -1,11 +1,16 @@
 # portfolio-analyzer
 
 A command-line tool that loads daily price history into SQLite and reports
-performance and risk metrics for a buy-and-hold portfolio.
+performance and risk metrics for a buy-and-hold portfolio, optionally compared
+against a benchmark.
 
-> Work in progress. Benchmark comparison, correlation matrix and charts are next.
+![Growth and drawdown chart](docs/example-report.png)
+
+*Example output on the synthetic sample data (GROW 60% / SAFE 40% vs INDEX). Not real securities.*
 
 ## What it calculates
+
+**Portfolio**
 
 | Metric | Formula |
 |---|---|
@@ -16,22 +21,55 @@ performance and risk metrics for a buy-and-hold portfolio.
 | Sharpe ratio | mean(r − r_f/252) / stdev(r − r_f/252) × √252 |
 | Max drawdown | largest fall from a running peak, V_t / max(V_0..V_t) − 1 |
 
+**Against a benchmark**
+
+| Metric | Formula |
+|---|---|
+| Excess return | CAGR_portfolio − CAGR_benchmark |
+| Beta | cov(r_p, r_b) / var(r_b) |
+| Tracking error | stdev(r_p − r_b) × √252 |
+| Information ratio | mean(r_p − r_b) / stdev(r_p − r_b) × √252 |
+
+It also prints each holding's starting and ending weight, return and volatility,
+and a correlation matrix of the holdings' daily returns.
+
 The portfolio is buy-and-hold: capital is split by weight on the first day and
-never rebalanced, so weights drift with prices.
+never rebalanced, so weights drift toward whatever performed best.
 
 ## Usage
 
-Requires Python 3.10+. No third-party packages are needed to run it; tests use pytest.
+Requires Python 3.10+. The analysis itself uses only the standard library;
+matplotlib is needed for `--plot`, and pytest for the tests.
 
 ```
+pip install -r requirements.txt               # matplotlib, only for charts
 python scripts/make_sample_data.py            # synthetic prices in data/sample/
 python main.py load data/sample/*.csv         # ticker comes from the file name
-python main.py analyze --weights "GROW=0.6,SAFE=0.4" --rf 0.04
+python main.py tickers                        # what's loaded, date ranges, best/worst day
+python main.py analyze --weights "GROW=0.6,SAFE=0.4" --rf 0.04 --benchmark INDEX --plot report.png
 ```
+
+`--start` and `--end` (YYYY-MM-DD) limit the period analyzed.
 
 To use real data, download daily history as CSV (for example from Yahoo Finance
 or Stooq) and name each file after its ticker, e.g. `XIU.csv`. The loader uses
 `Adj Close` if present, otherwise `Close`.
+
+## How it's built
+
+- `analyzer/schema.sql`: a `prices` table and a `daily_returns` view that
+  computes returns in SQL with the `LAG` window function.
+- `analyzer/db.py`: CSV loading and date alignment. Only dates where every
+  requested ticker has a price are kept, found with `GROUP BY date HAVING COUNT(DISTINCT ticker) = n`.
+- `analyzer/metrics.py`: every formula above, written on plain Python lists so
+  each one can be checked by hand.
+- `analyzer/portfolio.py`: weight parsing/validation and buy-and-hold valuation.
+- `analyzer/charts.py`: the growth and drawdown chart.
+
+The sample data generator gives each asset a shared market shock plus its own
+shock, so the assets are correlated with INDEX. That gives a sanity check:
+GROW is built with a market correlation of 0.70 and beta of about 1.17, and the
+tool measures 0.71 and 1.24 on the 504 generated days.
 
 ## Tests
 
@@ -40,11 +78,11 @@ pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-Most tests use small series where the answer can be worked out by hand. One test
-checks volatility and correlation against NumPy.
+Most tests use small series where the answer can be worked out by hand. Volatility,
+correlation and beta are also checked against NumPy.
 
 ## Limitations
 
-- Long-only, no rebalancing, no transaction costs or taxes.
-- Assumes 252 trading days a year.
-- Dates where any holding is missing a price are skipped.
+- Long-only, no rebalancing, no transaction costs, dividends only through adjusted close.
+- Assumes 252 trading days a year and a constant risk-free rate.
+- Dates where any holding or the benchmark is missing a price are skipped.
