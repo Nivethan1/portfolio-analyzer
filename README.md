@@ -10,9 +10,8 @@ against a benchmark.
 
 ## Why I built this
 
-I'm doing a double major in Business Administration and Computer Science. My
-finance classes covered Sharpe ratio, beta and drawdown, but always in Excel or
-from a website. I wanted to build them myself from raw prices, and have a tool I
+My finance classes covered Sharpe ratio, beta and drawdown, but always in Excel
+or from a website. I wanted to build them myself from raw prices, and have a tool I
 can actually use to check a portfolio before I put money in: is the return worth
 the risk, how bad could it get, and would I be better off just buying the index?
 
