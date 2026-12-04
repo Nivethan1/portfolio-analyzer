@@ -6,7 +6,7 @@ against a benchmark.
 
 ![Growth and drawdown chart](docs/example-report.png)
 
-*Example output on the synthetic sample data (GROW 60% / SAFE 40% vs INDEX). Not real securities.*
+*Equal-weight AAPL, MSFT, IBM and SBUX, bought in January 2007 and held to March 2016, against the S&P 500.*
 
 ## Why I built this
 
@@ -58,7 +58,17 @@ python main.py analyze --weights "GROW=0.6,SAFE=0.4" --rf 0.04 --benchmark INDEX
 
 `--start` and `--end` (YYYY-MM-DD) limit the period analyzed.
 
-To use real data, download daily history as CSV (for example from Yahoo Finance
+For real prices, `python scripts/get_example_data.py` downloads daily data for
+AAPL, MSFT, IBM, SBUX and the S&P 500 (GSPC) from 2007 to 2016 into `data/real/`
+(from [plotly/datasets](https://github.com/plotly/datasets)):
+
+```
+python scripts/get_example_data.py
+python main.py --db real.db load data/real/*.csv
+python main.py --db real.db analyze --weights "AAPL=0.25,MSFT=0.25,IBM=0.25,SBUX=0.25" --benchmark GSPC --rf 0.02
+```
+
+To use other tickers, download daily history as CSV (for example from Yahoo Finance
 or Stooq) and name each file after its ticker, e.g. `XIU.csv`. The loader uses
 `Adj Close` if present, otherwise `Close`.
 
@@ -77,6 +87,10 @@ The sample data generator gives each asset a shared market shock plus its own
 shock, so the assets are correlated with INDEX. That gives a sanity check:
 GROW is built with a market correlation of 0.70 and beta of about 1.17, and the
 tool measures 0.71 and 1.24 on the 504 generated days.
+
+On real data, the S&P 500 series gives a max drawdown of -56.78% from
+2007-10-09 to 2009-03-09, which matches the index's well-known 2008 crash
+(1565.15 to 676.53 at close).
 
 ## Tests
 
