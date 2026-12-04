@@ -122,3 +122,9 @@ def test_correlation_matrix_is_symmetric_with_unit_diagonal():
     assert m["A"]["B"] == pytest.approx(1.0)
     assert m["A"]["C"] == m["C"]["A"]
     assert m["B"]["C"] == pytest.approx(metrics.correlation(data["B"], data["C"]))
+
+
+def test_drawdown_series_by_hand():
+    dd = metrics.drawdown_series([100, 120, 90, 130, 117])
+    assert dd == pytest.approx([0, 0, -0.25, 0, -0.10])
+    assert min(dd) == pytest.approx(metrics.max_drawdown([100, 120, 90, 130, 117])[0])

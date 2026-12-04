@@ -103,6 +103,16 @@ def information_ratio(returns, benchmark_returns, periods_per_year=TRADING_DAYS)
     return statistics.mean(diff) / sd * math.sqrt(periods_per_year)
 
 
+def drawdown_series(values):
+    """Drawdown at every point: V_t / max(V_0..V_t) - 1 (0 at a new high)."""
+    peak = values[0]
+    out = []
+    for v in values:
+        peak = max(peak, v)
+        out.append(v / peak - 1)
+    return out
+
+
 def correlation(xs, ys):
     """Pearson correlation coefficient."""
     if len(xs) != len(ys):

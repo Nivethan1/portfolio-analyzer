@@ -55,6 +55,11 @@ def cmd_analyze(args):
     if bench:
         print_benchmark(bench, prices[bench], values, returns)
 
+    if args.plot:
+        from analyzer.charts import plot_report
+        plot_report(args.plot, dates, values, bench, prices[bench] if bench else None)
+        print(f"\nSaved chart to {args.plot}")
+
 
 def print_holdings(weights, prices, values):
     print()
@@ -111,6 +116,7 @@ def main():
     analyze.add_argument("--weights", required=True, help='e.g. "AAA=0.6,BBB=0.4"')
     analyze.add_argument("--rf", type=float, default=0.0, help="annual risk-free rate, e.g. 0.04")
     analyze.add_argument("--benchmark", help="ticker to compare against, e.g. INDEX")
+    analyze.add_argument("--plot", metavar="FILE", help="save a chart, e.g. report.png (needs matplotlib)")
     analyze.add_argument("--initial", type=float, default=10_000.0)
     analyze.add_argument("--start")
     analyze.add_argument("--end")
@@ -119,7 +125,7 @@ def main():
     args = parser.parse_args()
     try:
         args.func(args)
-    except (ValueError, FileNotFoundError) as e:
+    except (ValueError, FileNotFoundError, ImportError) as e:
         parser.exit(1, f"error: {e}\n")
 
 
