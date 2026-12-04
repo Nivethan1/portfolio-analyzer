@@ -73,3 +73,43 @@ def test_matches_numpy():
     b = 0.5 * a + rng.normal(0, 0.01, 300)
     assert metrics.annualized_volatility(list(a)) == pytest.approx(np.std(a, ddof=1) * np.sqrt(252))
     assert metrics.correlation(list(a), list(b)) == pytest.approx(np.corrcoef(a, b)[0, 1])
+
+
+def test_beta_of_scaled_benchmark():
+    bench = [0.01, -0.02, 0.015, 0.0, -0.005]
+    assert metrics.beta([2 * b for b in bench], bench) == pytest.approx(2.0)
+    assert metrics.beta([-0.5 * b for b in bench], bench) == pytest.approx(-0.5)
+
+
+def test_beta_by_hand():
+    # b = [0.01, 0.03], mean 0.02, sample var = 0.0002
+    # p = [0.00, 0.06], mean 0.03, sample cov = ((-0.01)(-0.03) + (0.01)(0.03)) / 1 = 0.0006
+    assert metrics.beta([0.00, 0.06], [0.01, 0.03]) == pytest.approx(3.0)
+
+
+def test_tracking_error_and_information_ratio_by_hand():
+    port = [0.03, 0.01, 0.02]
+    bench = [0.01, 0.01, 0.01]
+    # active returns [0.02, 0.00, 0.01]: mean 0.01, sample stdev 0.01
+    assert metrics.tracking_error(port, bench) == pytest.approx(0.01 * math.sqrt(252))
+    assert metrics.information_ratio(port, bench) == pytest.approx(math.sqrt(252))
+
+
+def test_tracking_error_is_zero_when_matching_benchmark():
+    r = [0.01, -0.02, 0.03]
+    assert metrics.tracking_error(r, r) == 0.0
+    with pytest.raises(ValueError):
+        metrics.information_ratio(r, r)
+    # same series with floating-point noise, as happens when returns come from portfolio values
+    noisy = [x + 1e-17 * (i % 2) for i, x in enumerate(r)]
+    with pytest.raises(ValueError):
+        metrics.information_ratio(noisy, r)
+
+
+def test_beta_matches_numpy():
+    np = pytest.importorskip("numpy")
+    rng = np.random.default_rng(1)
+    b = rng.normal(0.0004, 0.01, 250)
+    p = 1.3 * b + rng.normal(0, 0.005, 250)
+    expected = np.cov(p, b, ddof=1)[0, 1] / np.var(b, ddof=1)
+    assert metrics.beta(list(p), list(b)) == pytest.approx(expected)

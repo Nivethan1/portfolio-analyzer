@@ -71,6 +71,38 @@ def max_drawdown(values):
     return worst, worst_peak, worst_trough
 
 
+def beta(returns, benchmark_returns):
+    """Sensitivity to the benchmark: cov(r_p, r_b) / var(r_b)."""
+    if len(returns) != len(benchmark_returns):
+        raise ValueError("series must be the same length")
+    var_b = statistics.variance(benchmark_returns)
+    if var_b == 0:
+        raise ValueError("benchmark has zero variance; beta is undefined")
+    return statistics.covariance(returns, benchmark_returns) / var_b
+
+
+def active_returns(returns, benchmark_returns):
+    if len(returns) != len(benchmark_returns):
+        raise ValueError("series must be the same length")
+    return [r - b for r, b in zip(returns, benchmark_returns)]
+
+
+def tracking_error(returns, benchmark_returns, periods_per_year=TRADING_DAYS):
+    """Annualized stdev of the daily difference between portfolio and benchmark."""
+    diff = active_returns(returns, benchmark_returns)
+    return statistics.stdev(diff) * math.sqrt(periods_per_year)
+
+
+def information_ratio(returns, benchmark_returns, periods_per_year=TRADING_DAYS):
+    """Average active return per unit of tracking error, annualized."""
+    diff = active_returns(returns, benchmark_returns)
+    sd = statistics.stdev(diff)
+    # Rounding can leave a tiny nonzero stdev when the portfolio is the benchmark
+    if sd < 1e-12:
+        raise ValueError("portfolio matches the benchmark exactly; information ratio is undefined")
+    return statistics.mean(diff) / sd * math.sqrt(periods_per_year)
+
+
 def correlation(xs, ys):
     """Pearson correlation coefficient."""
     if len(xs) != len(ys):
