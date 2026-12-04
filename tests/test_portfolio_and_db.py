@@ -62,3 +62,19 @@ def test_daily_returns_view(tmp_path):
     rets = [r[0] for r in conn.execute("SELECT ret FROM daily_returns ORDER BY date")]
     assert rets[0] is None
     assert rets[1:] == pytest.approx([0.10, -0.10])
+
+
+def test_ticker_summary(tmp_path):
+    a, b = tmp_path / "a.csv", tmp_path / "b.csv"
+    write_csv(a, "Date,Close", ["2024-01-02,100", "2024-01-03,110", "2024-01-04,99"])
+    write_csv(b, "Date,Close", ["2024-01-03,50", "2024-01-04,51"])
+    conn = db.connect()
+    db.load_csv(conn, "A", a)
+    db.load_csv(conn, "B", b)
+    rows = db.ticker_summary(conn)
+    assert [r[:4] for r in rows] == [
+        ("A", 3, "2024-01-02", "2024-01-04"),
+        ("B", 2, "2024-01-03", "2024-01-04"),
+    ]
+    assert rows[0][4:] == pytest.approx((0.10, -0.10))
+    assert rows[1][4:] == pytest.approx((0.02, 0.02))

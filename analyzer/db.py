@@ -48,6 +48,20 @@ def list_tickers(conn):
     return [r[0] for r in conn.execute("SELECT DISTINCT ticker FROM prices ORDER BY ticker")]
 
 
+def ticker_summary(conn):
+    """One row per ticker: days of data, date range, and best/worst single day."""
+    query = """
+        SELECT p.ticker, p.days, p.first_date, p.last_date, r.best, r.worst
+        FROM (SELECT ticker, COUNT(*) AS days, MIN(date) AS first_date, MAX(date) AS last_date
+              FROM prices GROUP BY ticker) AS p
+        JOIN (SELECT ticker, MAX(ret) AS best, MIN(ret) AS worst
+              FROM daily_returns GROUP BY ticker) AS r
+          ON r.ticker = p.ticker
+        ORDER BY p.ticker
+    """
+    return conn.execute(query).fetchall()
+
+
 def aligned_prices(conn, tickers, start=None, end=None):
     """Return (dates, {ticker: [close, ...]}) using only dates where every
     ticker has a price, so the series can be compared day by day."""

@@ -15,6 +15,16 @@ def cmd_load(args):
         print(f"Loaded {count} rows for {ticker}")
 
 
+def cmd_tickers(args):
+    rows = db.ticker_summary(db.connect(args.db))
+    if not rows:
+        print("No data loaded. Use: python main.py load <csv files>")
+        return
+    print(f"{'Ticker':<8}{'Days':>6}  {'First':<12}{'Last':<12}{'Best day':>10}{'Worst day':>11}")
+    for ticker, days, first, last, best, worst in rows:
+        print(f"{ticker:<8}{days:>6}  {first:<12}{last:<12}{best:>10.2%}{worst:>11.2%}")
+
+
 def cmd_analyze(args):
     conn = db.connect(args.db)
     weights = parse_weights(args.weights)
@@ -39,8 +49,34 @@ def cmd_analyze(args):
     print(f"Sharpe ratio:       {metrics.sharpe_ratio(returns, args.rf):.2f}  (rf = {args.rf:.2%})")
     print(f"Max drawdown:       {mdd:.2%}  ({dates[peak]} to {dates[trough]})")
 
+    print_holdings(weights, prices, values)
+    if len(weights) > 1:
+        print_correlations({t: metrics.simple_returns(prices[t]) for t in weights})
     if bench:
         print_benchmark(bench, prices[bench], values, returns)
+
+
+def print_holdings(weights, prices, values):
+    print()
+    print(f"{'Ticker':<8}{'Start wt':>10}{'End wt':>10}{'Ann. return':>13}{'Ann. vol':>11}")
+    for t, w in weights.items():
+        p = prices[t]
+        # buy-and-hold: the money in each holding grows with its own price,
+        # so weights drift toward whatever performed best
+        end_weight = values[0] * w * (p[-1] / p[0]) / values[-1]
+        print(f"{t:<8}{w:>10.1%}{end_weight:>10.1%}"
+              f"{metrics.annualized_return(p):>13.2%}"
+              f"{metrics.annualized_volatility(metrics.simple_returns(p)):>11.2%}")
+
+
+def print_correlations(returns_by_ticker):
+    matrix = metrics.correlation_matrix(returns_by_ticker)
+    tickers = list(matrix)
+    print()
+    print("Correlation of daily returns")
+    print(" " * 8 + "".join(f"{t:>8}" for t in tickers))
+    for a in tickers:
+        print(f"{a:<8}" + "".join(f"{matrix[a][b]:>8.2f}" for b in tickers))
 
 
 def print_benchmark(bench, bench_prices, values, returns):
@@ -67,6 +103,9 @@ def main():
     load = sub.add_parser("load", help="load price CSVs (ticker taken from file name)")
     load.add_argument("csv", nargs="+")
     load.set_defaults(func=cmd_load)
+
+    tickers = sub.add_parser("tickers", help="list loaded tickers and their date ranges")
+    tickers.set_defaults(func=cmd_tickers)
 
     analyze = sub.add_parser("analyze", help="report metrics for a portfolio")
     analyze.add_argument("--weights", required=True, help='e.g. "AAA=0.6,BBB=0.4"')

@@ -113,3 +113,12 @@ def test_beta_matches_numpy():
     p = 1.3 * b + rng.normal(0, 0.005, 250)
     expected = np.cov(p, b, ddof=1)[0, 1] / np.var(b, ddof=1)
     assert metrics.beta(list(p), list(b)) == pytest.approx(expected)
+
+
+def test_correlation_matrix_is_symmetric_with_unit_diagonal():
+    data = {"A": [0.01, 0.02, -0.01, 0.0], "B": [0.02, 0.04, -0.02, 0.0], "C": [-0.01, 0.0, 0.03, 0.01]}
+    m = metrics.correlation_matrix(data)
+    assert all(m[t][t] == 1.0 for t in data)
+    assert m["A"]["B"] == pytest.approx(1.0)
+    assert m["A"]["C"] == m["C"]["A"]
+    assert m["B"]["C"] == pytest.approx(metrics.correlation(data["B"], data["C"]))

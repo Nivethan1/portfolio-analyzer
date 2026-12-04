@@ -114,3 +114,15 @@ def correlation(xs, ys):
     if var_x == 0 or var_y == 0:
         raise ValueError("correlation is undefined for a constant series")
     return cov / math.sqrt(var_x * var_y)
+
+
+def correlation_matrix(returns_by_ticker):
+    """{ticker: [returns]} -> {ticker: {ticker: correlation}}."""
+    tickers = list(returns_by_ticker)
+    matrix = {t: {} for t in tickers}
+    for i, a in enumerate(tickers):
+        matrix[a][a] = 1.0
+        for b in tickers[i + 1:]:
+            c = correlation(returns_by_ticker[a], returns_by_ticker[b])
+            matrix[a][b] = matrix[b][a] = c
+    return matrix
