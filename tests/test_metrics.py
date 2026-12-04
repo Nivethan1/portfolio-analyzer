@@ -1,0 +1,75 @@
+import math
+
+import pytest
+
+from analyzer import metrics
+
+
+def test_simple_returns():
+    r = metrics.simple_returns([100, 110, 99])
+    assert r == pytest.approx([0.10, -0.10])
+
+
+def test_total_return():
+    assert metrics.total_return([100, 110, 99, 121]) == pytest.approx(0.21)
+
+
+def test_annualized_return_two_years_of_ten_percent():
+    # 100 -> 110 -> 121 with one period per year is exactly 10% per year
+    assert metrics.annualized_return([100, 110, 121], periods_per_year=1) == pytest.approx(0.10)
+
+
+def test_annualized_return_half_year():
+    # 5% gain over 126 trading days (half a year) -> 1.05^2 - 1 = 10.25%
+    values = [100.0] * 126 + [105.0]
+    assert metrics.annualized_return(values) == pytest.approx(0.1025)
+
+
+def test_annualized_volatility_by_hand():
+    # sample stdev of [0.01, -0.01] = sqrt((0.0001 + 0.0001) / 1) = 0.0141421...
+    vol = metrics.annualized_volatility([0.01, -0.01])
+    assert vol == pytest.approx(math.sqrt(0.0002) * math.sqrt(252))
+
+
+def test_sharpe_by_hand():
+    returns = [0.02, 0.00, 0.01]  # mean 0.01, sample stdev 0.01
+    assert metrics.sharpe_ratio(returns) == pytest.approx(math.sqrt(252))
+
+
+def test_sharpe_subtracts_risk_free_rate():
+    returns = [0.02, 0.00, 0.01]
+    # rf of 2.52% a year = 0.0001 a day, which lowers the mean excess return to 0.0099
+    expected = 0.0099 / 0.01 * math.sqrt(252)
+    assert metrics.sharpe_ratio(returns, risk_free_rate=0.0252) == pytest.approx(expected)
+
+
+def test_sharpe_zero_volatility_raises():
+    with pytest.raises(ValueError):
+        metrics.sharpe_ratio([0.01, 0.01, 0.01])
+
+
+def test_max_drawdown_finds_worst_peak_to_trough():
+    values = [100, 120, 90, 110, 130, 104, 140]
+    dd, peak, trough = metrics.max_drawdown(values)
+    # 120 -> 90 is -25%, 130 -> 104 is -20%; the first is worse
+    assert dd == pytest.approx(-0.25)
+    assert (peak, trough) == (1, 2)
+
+
+def test_max_drawdown_rising_series_is_zero():
+    assert metrics.max_drawdown([1, 2, 3])[0] == 0.0
+
+
+def test_correlation_perfect_positive_and_negative():
+    xs = [1.0, 2.0, 4.0, 3.0]
+    assert metrics.correlation(xs, [2 * x + 1 for x in xs]) == pytest.approx(1.0)
+    assert metrics.correlation(xs, [-x for x in xs]) == pytest.approx(-1.0)
+
+
+def test_matches_numpy():
+    np = pytest.importorskip("numpy")
+    rng = np.random.default_rng(0)
+    a = rng.normal(0.0005, 0.01, 300)
+    b = 0.5 * a + rng.normal(0, 0.01, 300)
+    assert metrics.annualized_volatility(list(a)) == pytest.approx(np.std(a, ddof=1) * np.sqrt(252))
+    assert metrics.correlation(list(a), list(b)) == pytest.approx(np.corrcoef(a, b)[0, 1])
