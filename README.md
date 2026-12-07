@@ -107,3 +107,7 @@ correlation and beta are also checked against NumPy.
 - Long-only, no rebalancing, no transaction costs, dividends only through adjusted close.
 - Assumes 252 trading days a year and a constant risk-free rate.
 - Dates where any holding or the benchmark is missing a price are skipped.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
