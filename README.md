@@ -1,5 +1,7 @@
 # portfolio-analyzer
 
+[![CI](https://github.com/Nivethan1/portfolio-analyzer/actions/workflows/ci.yml/badge.svg)](https://github.com/Nivethan1/portfolio-analyzer/actions/workflows/ci.yml)
+
 A command-line tool that loads daily price history into SQLite and reports
 performance and risk metrics for a buy-and-hold portfolio, optionally compared
 against a benchmark.
@@ -36,6 +38,7 @@ the risk, how bad could it get, and would I be better off just buying the index?
 | Beta | cov(r_p, r_b) / var(r_b) |
 | Tracking error | stdev(r_p − r_b) × √252 |
 | Information ratio | mean(r_p − r_b) / stdev(r_p − r_b) × √252 |
+| Correlation | Pearson correlation of r_p and r_b |
 
 It also prints each holding's starting and ending weight, return and volatility,
 and a correlation matrix of the holdings' daily returns.
@@ -60,7 +63,8 @@ python main.py analyze --weights "GROW=0.6,SAFE=0.4" --rf 0.04 --benchmark INDEX
 
 For real prices, `python scripts/get_example_data.py` downloads daily data for
 AAPL, MSFT, IBM, SBUX and the S&P 500 (GSPC) from 2007 to 2016 into `data/real/`
-(from [plotly/datasets](https://github.com/plotly/datasets)):
+(from [plotly/datasets](https://github.com/plotly/datasets)). That dataset has one price column
+and doesn't say whether it is adjusted for dividends, so treat that example's returns as approximate:
 
 ```
 python scripts/get_example_data.py
@@ -104,9 +108,17 @@ correlation and beta are also checked against NumPy.
 
 ## Limitations
 
+- **Educational tool, not financial advice.** The numbers describe past prices; they don't predict returns or
+  tell you what to buy.
+
 - Long-only, no rebalancing, no transaction costs, dividends only through adjusted close.
 - Assumes 252 trading days a year and a constant risk-free rate.
 - Dates where any holding or the benchmark is missing a price are skipped.
+
+## Status
+
+Complete for buy-and-hold analysis and maintained. CI runs the test suite on Python 3.10 to 3.13. Issues and small,
+well-tested improvements are welcome (for example rebalancing or transaction costs).
 
 ## Licence
 
